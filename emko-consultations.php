@@ -3,7 +3,7 @@
  * Plugin Name: Emko Consultations & Telemost Booking
  * Plugin URI:  https://emko.academy
  * Description: Запись на консультации с автоматической интеграцией в Яндекс Календарь, Яндекс Телемост и GetCourse.
- * Version:     1.3.6
+ * Version:     1.4.0
  * Author:      ЁМКО
  * Text Domain: emko-consultations
  */
@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('EMKO_BOOKING_VERSION', '1.3.6');
+define('EMKO_BOOKING_VERSION', '1.4.0');
 define('EMKO_BOOKING_DIR', plugin_dir_path(__FILE__));
 define('EMKO_BOOKING_URL', plugin_dir_url(__FILE__));
 
@@ -22,6 +22,9 @@ require_once $emko_inc . 'class-caldav.php';
 require_once $emko_inc . 'class-getcourse.php';
 require_once $emko_inc . 'class-api.php';
 require_once $emko_inc . 'class-admin.php';
+if (file_exists($emko_inc . 'class-site-tweaks.php')) {
+    require_once $emko_inc . 'class-site-tweaks.php';
+}
 
 if (!class_exists('Emko_Consultations_Plugin')) {
 class Emko_Consultations_Plugin {
@@ -37,6 +40,9 @@ class Emko_Consultations_Plugin {
     private function __construct() {
         new Emko_Admin_Settings();
         new Emko_Booking_API();
+        if (class_exists('Emko_Site_Tweaks')) {
+            new Emko_Site_Tweaks();
+        }
 
         add_shortcode('emko_booking', array($this, 'render_booking_shortcode'));
         register_activation_hook(__FILE__, array($this, 'on_activate'));

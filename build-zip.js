@@ -107,7 +107,8 @@ const files = [
     { src: path.join(root, 'includes', 'class-admin.php'), entryName: 'emko-consultations/includes/class-admin.php' },
     { src: path.join(root, 'includes', 'class-api.php'), entryName: 'emko-consultations/includes/class-api.php' },
     { src: path.join(root, 'includes', 'class-caldav.php'), entryName: 'emko-consultations/includes/class-caldav.php' },
-    { src: path.join(root, 'includes', 'class-getcourse.php'), entryName: 'emko-consultations/includes/class-getcourse.php' }
+    { src: path.join(root, 'includes', 'class-getcourse.php'), entryName: 'emko-consultations/includes/class-getcourse.php' },
+    { src: path.join(root, 'includes', 'class-site-tweaks.php'), entryName: 'emko-consultations/includes/class-site-tweaks.php' }
 ];
 
 const distDir = path.join(root, 'dist');
