@@ -617,7 +617,11 @@ class Emko_Site_Tweaks {
                                 btnWrap.addEventListener('click', function(e) {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    window.location.href = 'https://emko.academy/consultations/';
+                                    if (href) {
+                                        window.location.href = href.replace(/\/$/, '') + '/#consult';
+                                    } else {
+                                        window.location.href = 'https://emko.academy/consultations/';
+                                    }
                                 });
 
                                 body.appendChild(btnWrap);
