@@ -229,28 +229,25 @@ function initBookingWidget() {
         root.querySelector('#emko-selected-teacher-name').textContent = t.name;
         root.querySelector('#emko-selected-teacher-meta').textContent = `${t.role ? t.role + ' • ' : ''}${t.duration} минут`;
 
-        // If teacher is preselected (e.g. from paid order or URL), hide "Выбрать другого преподавателя"
+        // Всегда даём возможность вернуться и выбрать другого преподавателя (если их больше 1)
         const backToTeacherBtn = root.querySelector('#emko-back-to-teacher');
         if (backToTeacherBtn) {
-            if (preselectedTeacher) {
-                backToTeacherBtn.style.display = 'none';
-            } else {
-                backToTeacherBtn.style.display = 'inline-block';
-            }
+            backToTeacherBtn.style.display = 'inline-block';
         }
 
         generateDateStrip();
         showStep(stepDateTime);
     }
 
-    // 2. Generate 14 days strip
-    function generateDateStrip() {
+    // 2. Generate 14 days strip & auto-scroll to first available day
+    async function generateDateStrip() {
         const strip = root.querySelector('.emko-date-strip');
         strip.innerHTML = '';
         const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
         const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
         const today = new Date();
+        const dateButtons = [];
         for (let i = 0; i < 14; i++) {
             const d = new Date(today);
             d.setDate(today.getDate() + i);
@@ -262,7 +259,7 @@ function initBookingWidget() {
             const dateFmt = `${d.getDate()} ${months[d.getMonth()]}`;
 
             const btn = document.createElement('div');
-            btn.className = `emko-date-btn ${i === 0 ? 'active' : ''}`;
+            btn.className = 'emko-date-btn';
             btn.dataset.date = dateStr;
             btn.dataset.formatted = dateFmt;
             btn.innerHTML = `
@@ -277,12 +274,38 @@ function initBookingWidget() {
                 loadSlots(dateStr);
             });
             strip.appendChild(btn);
+            dateButtons.push({ btn, dateStr, dateFmt });
+        }
 
-            if (i === 0) {
-                state.date = dateStr;
-                state.dateFormatted = dateFmt;
-                loadSlots(dateStr);
-            }
+        // Автоматический поиск и прокрутка к первому дню со свободными слотами
+        const teacherIdAtStart = state.teacher?.id;
+        const grid = root.querySelector('.emko-slots-grid');
+        grid.innerHTML = '<div class="emko-empty-slots">Поиск ближайшего свободного времени...</div>';
+
+        for (const item of dateButtons) {
+            if (state.teacher?.id !== teacherIdAtStart) return; // Пользователь переключил преподавателя
+            try {
+                const res = await fetch(`${apiBase}/slots?teacher_id=${teacherIdAtStart}&date=${item.dateStr}`);
+                const data = await res.json();
+                if (data.slots && data.slots.length > 0) {
+                    if (state.teacher?.id !== teacherIdAtStart) return;
+                    strip.querySelectorAll('.emko-date-btn').forEach(b => b.classList.remove('active'));
+                    item.btn.classList.add('active');
+                    item.btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                    state.date = item.dateStr;
+                    state.dateFormatted = item.dateFmt;
+                    renderSlotsData(data);
+                    return;
+                }
+            } catch (e) {}
+        }
+
+        // Если за 14 дней свободных слотов нет — выбираем первый день
+        if (dateButtons.length > 0 && state.teacher?.id === teacherIdAtStart) {
+            dateButtons[0].btn.classList.add('active');
+            state.date = dateButtons[0].dateStr;
+            state.dateFormatted = dateButtons[0].dateFmt;
+            grid.innerHTML = '<div class="emko-empty-slots">В ближайшие 14 дней нет свободных слотов</div>';
         }
     }
 
@@ -290,6 +313,18 @@ function initBookingWidget() {
     async function loadSlots(dateStr) {
         const grid = root.querySelector('.emko-slots-grid');
         grid.innerHTML = '<div class="emko-empty-slots">Загрузка слотов...</div>';
+
+        try {
+            const res = await fetch(`${apiBase}/slots?teacher_id=${state.teacher.id}&date=${dateStr}`);
+            const data = await res.json();
+            renderSlotsData(data);
+        } catch (e) {
+            grid.innerHTML = '<div class="emko-empty-slots">Ошибка загрузки расписания</div>';
+        }
+    }
+
+    function renderSlotsData(data) {
+        const grid = root.querySelector('.emko-slots-grid');
 
         // Render Timezone Banner
         const tzBar = root.querySelector('#emko-tz-bar');
@@ -310,14 +345,10 @@ function initBookingWidget() {
             }
         }
 
-        try {
-            const res = await fetch(`${apiBase}/slots?teacher_id=${state.teacher.id}&date=${dateStr}`);
-            const data = await res.json();
-
-            if (!data.slots || data.slots.length === 0) {
-                grid.innerHTML = `<div class="emko-empty-slots">${data.message || 'На эту дату нет свободных слотов'}</div>`;
-                return;
-            }
+        if (!data.slots || data.slots.length === 0) {
+            grid.innerHTML = `<div class="emko-empty-slots">${data.message || 'На эту дату нет свободных слотов'}</div>`;
+            return;
+        }
 
             grid.innerHTML = data.slots.map(s => {
                 const times = getSlotTimes(s.timestamp);
@@ -351,9 +382,6 @@ function initBookingWidget() {
                     goToForm();
                 });
             });
-        } catch (e) {
-            grid.innerHTML = '<div class="emko-empty-slots" style="color:red;">Ошибка загрузки слотов</div>';
-        }
     }
 
     // 4. Form Step
