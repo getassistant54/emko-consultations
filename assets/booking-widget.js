@@ -6,9 +6,15 @@ function initBookingWidget() {
 
     // Parse URL params for GetCourse order pass-through
     const urlParams = new URLSearchParams(window.location.search);
-    const preselectedTeacher = urlParams.get('teacher');
-    const dealId = urlParams.get('deal_id') || urlParams.get('order_id') || urlParams.get('deal') || '';
     const isDemo = urlParams.has('demo') || urlParams.has('test') || urlParams.has('preview');
+
+    function sanitizePrefill(val) {
+        if (!val || typeof val !== 'string') return '';
+        const v = val.trim();
+        // Игнорируем неподставленные переменные GetCourse вида {object.user.email}
+        if (v.includes('{') || v.includes('}') || v.includes('%7B') || v.includes('%7D')) return '';
+        return v;
+    }
 
     // Storage & Cookie Helpers (shared across .emko.academy subdomains)
     function getSharedCookie(key) {
@@ -17,6 +23,14 @@ function initBookingWidget() {
             return match ? decodeURIComponent(match[1]) : '';
         } catch (e) { return ''; }
     }
+
+    const preselectedTeacher = sanitizePrefill(
+        urlParams.get('teacher') ||
+        getSharedCookie('emko_teacher_slug') ||
+        localStorage.getItem('emko_teacher_slug') ||
+        ''
+    );
+    const dealId = sanitizePrefill(urlParams.get('deal_id') || urlParams.get('order_id') || urlParams.get('deal') || '');
 
     function saveUserData(key, val) {
         if (!val || typeof val !== 'string') return;
@@ -33,14 +47,6 @@ function initBookingWidget() {
 
     // Always tag visitor on consultation booking page
     saveUserData('emko_order_type', 'consultation');
-
-    function sanitizePrefill(val) {
-        if (!val || typeof val !== 'string') return '';
-        const v = val.trim();
-        // Игнорируем неподставленные переменные GetCourse вида {object.user.email}
-        if (v.includes('{') || v.includes('}') || v.includes('%7B') || v.includes('%7D')) return '';
-        return v;
-    }
 
     function isValidEmail(val) {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val || '');
