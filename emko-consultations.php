@@ -3,7 +3,7 @@
  * Plugin Name: Emko Consultations & Telemost Booking
  * Plugin URI:  https://emko.academy
  * Description: Запись на консультации с автоматической интеграцией в Яндекс Календарь, Яндекс Телемост и GetCourse.
- * Version:     1.4.5
+ * Version:     1.4.6
  * Author:      ЁМКО
  * Text Domain: emko-consultations
  */
@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('EMKO_BOOKING_VERSION', '1.4.5');
+define('EMKO_BOOKING_VERSION', '1.4.6');
 define('EMKO_BOOKING_DIR', plugin_dir_path(__FILE__));
 define('EMKO_BOOKING_URL', plugin_dir_url(__FILE__));
 
@@ -81,15 +81,20 @@ class Emko_Consultations_Plugin {
         $gcKey     = get_option('emko_getcourse_key');
         if (!empty($gcAccount) && !empty($gcKey)) {
             $apiUrl = "https://" . trim(str_replace(array('https://', 'http://', '.getcourse.ru', '/'), '', $gcAccount)) . ".getcourse.ru/pl/api/deals";
+            $num = intval($dealId);
+            $dealPayload = array(
+                'addfields'   => array('Статус консультации' => 'Напомнить'),
+                'deal_fields' => array('Статус консультации' => 'Напомнить')
+            );
+            if ($num > 100000000) {
+                $dealPayload['id'] = $num;
+            } else {
+                $dealPayload['deal_number'] = $num;
+            }
             $params = array(
                 'user' => array('email' => $email),
                 'system' => array('multiple_offers' => 1),
-                'deal' => array(
-                    'deal_number' => intval($dealId),
-                    'deal_fields' => array(
-                        'Статус консультации' => 'Напомнить'
-                    )
-                )
+                'deal' => $dealPayload
             );
             $body = array(
                 'action' => 'add',

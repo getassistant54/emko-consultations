@@ -23,17 +23,26 @@ class Emko_GetCourse_Client {
 
         $apiUrl = "https://{$this->account}.getcourse.ru/pl/api/deals";
 
+        $fields = array(
+            'Дата и время консультации' => $datetimeStr,
+            'Преподаватель'             => $teacherName,
+            'Ссылка на Телемост'        => $telemostUrl,
+            'Статус консультации'       => 'Записан'
+        );
+
         $dealData = array(
-            'deal_fields' => array(
-                'Дата и время консультации' => $datetimeStr,
-                'Преподаватель'             => $teacherName,
-                'Ссылка на Телемост'        => $telemostUrl,
-                'Статус консультации'       => 'Записан'
-            )
+            'addfields'   => $fields,
+            'deal_fields' => $fields
         );
 
         if (!empty($dealId)) {
-            $dealData['deal_number'] = intval($dealId);
+            $num = intval($dealId);
+            // Внутренний ID заказа в GetCourse — 9–10 цифр (например 1779296486), а номер заказа (#) короче
+            if ($num > 100000000) {
+                $dealData['id'] = $num;
+            } else {
+                $dealData['deal_number'] = $num;
+            }
         }
 
         $params = array(
