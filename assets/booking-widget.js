@@ -34,7 +34,19 @@ function initBookingWidget() {
     // Always tag visitor on consultation booking page
     saveUserData('emko_order_type', 'consultation');
 
-    let prefillPhone = urlParams.get('phone') || urlParams.get('user_phone') || '';
+    function sanitizePrefill(val) {
+        if (!val || typeof val !== 'string') return '';
+        const v = val.trim();
+        // Игнорируем неподставленные переменные GetCourse вида {object.user.email}
+        if (v.includes('{') || v.includes('}') || v.includes('%7B') || v.includes('%7D')) return '';
+        return v;
+    }
+
+    function isValidEmail(val) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val || '');
+    }
+
+    let prefillPhone = sanitizePrefill(urlParams.get('phone') || urlParams.get('user_phone') || '');
     if (!prefillPhone) {
         const rawMatch = window.location.search.match(/(?:\+|%2B)?([78]\d{10})/);
         if (rawMatch) {
@@ -43,17 +55,19 @@ function initBookingWidget() {
     }
     // Fallback to browser storage
     if (!prefillPhone) {
-        prefillPhone = localStorage.getItem('emko_user_phone') || sessionStorage.getItem('emko_user_phone') || getSharedCookie('emko_user_phone') || '';
+        prefillPhone = sanitizePrefill(localStorage.getItem('emko_user_phone') || sessionStorage.getItem('emko_user_phone') || getSharedCookie('emko_user_phone') || '');
     }
 
-    let prefillName = urlParams.get('name') || urlParams.get('user_name') || urlParams.get('client_name') || urlParams.get('student_name') || '';
+    let prefillName = sanitizePrefill(urlParams.get('name') || urlParams.get('user_name') || urlParams.get('client_name') || urlParams.get('student_name') || '');
     if (!prefillName) {
-        prefillName = localStorage.getItem('emko_user_name') || sessionStorage.getItem('emko_user_name') || getSharedCookie('emko_user_name') || '';
+        prefillName = sanitizePrefill(localStorage.getItem('emko_user_name') || sessionStorage.getItem('emko_user_name') || getSharedCookie('emko_user_name') || '');
     }
 
-    let prefillEmail = urlParams.get('email') || '';
+    let prefillEmail = sanitizePrefill(urlParams.get('email') || '');
+    if (!isValidEmail(prefillEmail)) prefillEmail = '';
     if (!prefillEmail) {
-        prefillEmail = localStorage.getItem('emko_user_email') || sessionStorage.getItem('emko_user_email') || getSharedCookie('emko_user_email') || '';
+        const storedEmail = sanitizePrefill(localStorage.getItem('emko_user_email') || sessionStorage.getItem('emko_user_email') || getSharedCookie('emko_user_email') || '');
+        if (isValidEmail(storedEmail)) prefillEmail = storedEmail;
     }
 
     // Persist discovered values
@@ -352,7 +366,7 @@ function initBookingWidget() {
         }
         if (state.name) root.querySelector('#emko-input-name').value = state.name;
 
-        if (state.email) {
+        if (state.email && isValidEmail(state.email)) {
             const emailInput = root.querySelector('#emko-input-email');
             emailInput.value = state.email;
             if (state.dealId) {
