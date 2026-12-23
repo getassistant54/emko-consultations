@@ -213,7 +213,7 @@ class Emko_CalDAV_Client {
     /**
      * Создать консультацию в календаре со ссылкой на Телемост
      */
-    public function create_booking($calHref, $startTs, $durationMinutes, $studentName, $studentEmail, $studentPhone, $note = '') {
+    public function create_booking($calHref, $startTs, $durationMinutes, $studentName, $studentEmail, $studentPhone, $note = '', $teacherName = '') {
         $endTs = $startTs + ($durationMinutes * 60);
         $uid = wp_generate_uuid4();
         
@@ -225,8 +225,11 @@ class Emko_CalDAV_Client {
         $dtEnd   = gmdate('Ymd\THis\Z', $endTs);
         $dtStamp = gmdate('Ymd\THis\Z');
 
-        $summary = 'Консультация: ' . $studentName;
-        $description = "Ссылка на видеовстречу: " . $telemostUrl . "\\n" .
+        $summary = !empty($teacherName)
+            ? ('Консультация (' . $teacherName . '): ' . $studentName)
+            : ('Консультация: ' . $studentName);
+        $description = (!empty($teacherName) ? ("Преподаватель: " . $teacherName . "\\n") : "") .
+                       "Ссылка на видеовстречу: " . $telemostUrl . "\\n" .
                        "Ученик: " . $studentName . "\\n" .
                        "Email: " . $studentEmail . "\\n" .
                        "Телефон: " . $studentPhone . "\\n" .

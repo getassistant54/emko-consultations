@@ -164,7 +164,7 @@ class Emko_Booking_API {
         $slotTs       = intval($params['timestamp'] ?? 0);
         $studentName  = sanitize_text_field($params['name'] ?? '');
         $studentEmail = sanitize_email($params['email'] ?? '');
-        $studentPhone = sanitize_text_field($params['phone'] ?? '');
+        $studentPhone = trim(str_replace('_', '', sanitize_text_field($params['phone'] ?? '')));
         $note         = sanitize_textarea_field($params['note'] ?? '');
 
         if (empty($teacherId) || empty($slotTs) || empty($studentEmail) || empty($studentName)) {
@@ -196,7 +196,8 @@ class Emko_Booking_API {
             $studentName,
             $studentEmail,
             $studentPhone,
-            $note
+            $note,
+            $teacher['name'] ?? ''
         );
 
         if (!$bookingResult['success']) {
